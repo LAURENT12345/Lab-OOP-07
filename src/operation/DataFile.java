@@ -85,10 +85,14 @@ final class DataFile {
      * @return the value, or an empty string if the key is missing
      */
     static String getValue(String line, String key) {
-        // The value ends at a quote followed by the next key or the closing brace.
-        Pattern pattern = Pattern.compile(
-                "\"" + key + "\":\"(.*?)\"(?=, \"|\\}$)");
+        // Group 1 is a quoted value, which ends at a quote followed by the next
+        // key or the closing brace. Group 2 is an unquoted number.
+        Pattern pattern = Pattern.compile("\"" + key + "\"\\s*:\\s*"
+                + "(?:\"(.*?)\"(?=\\s*,\\s*\"|\\s*\\}$)|([^\",}\\s]+))");
         Matcher matcher = pattern.matcher(line);
-        return matcher.find() ? matcher.group(1) : "";
+        if (!matcher.find()) {
+            return "";
+        }
+        return matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
     }
 }
