@@ -3,3 +3,6 @@
 out/
 lib/javafx*/
 .vscode/
+data/*.txt
+data/figure/
+*.log
