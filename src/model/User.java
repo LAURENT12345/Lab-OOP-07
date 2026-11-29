@@ -45,4 +45,19 @@ public abstract class User {
                 + "\"user_role\":\"%s\"}",
                 userId, userName, userPassword, userRegisterTime, userRole);
     }
+
+    /** Returns the user ID. */
+    public String getUserId() {
+        return userId;
+    }
+
+    /** Sets the username. */
+    public void setUserName(String userName) {
+        this.userName = userName;
+    }
+
+    /** Sets the encrypted password. */
+    public void setUserPassword(String userPassword) {
+        this.userPassword = userPassword;
+    }
 }
