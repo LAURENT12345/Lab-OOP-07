@@ -2,8 +2,15 @@ package operation;
 
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.PieChart;
+import javafx.scene.chart.ScatterChart;
+import javafx.scene.chart.XYChart;
 import model.Product;
 
 /**
@@ -123,9 +130,124 @@ public class ProductOperation {
         return null;
     }
 
+    /** Saves a bar chart of the number of products per category, descending. */
+    public void generateCategoryFigure() {
+        Map<String, Integer> counts = new HashMap<>();
+        for (Product product : readAllProducts()) {
+            counts.merge(product.getProCategory(), 1, Integer::sum);
+        }
+        List<Map.Entry<String, Integer>> entries = new ArrayList<>(counts.entrySet());
+        entries.sort(Map.Entry.<String, Integer>comparingByValue().reversed());
+        // Counts are whole numbers, so the axis steps by one.
+        int highest = entries.isEmpty() ? 0 : entries.get(0).getValue();
+        FigureSaver.save(() -> {
+            BarChart<String, Number> chart = FigureSaver.barChart(
+                    "Products per category", "Category", "Number of products",
+                    toSeries(entries));
+            NumberAxis yAxis = (NumberAxis) chart.getYAxis();
+            yAxis.setAutoRanging(false);
+            yAxis.setUpperBound(highest + 1);
+            yAxis.setTickUnit(Math.max(1, Math.ceil(highest / 10.0)));
+            yAxis.setMinorTickVisible(false);
+            return chart;
+        }, "category.png");
+    }
+
+    /**
+     * Saves a pie chart of discounts below 30, from 30 to 60 and above 60.
+     */
+    public void generateDiscountFigure() {
+        int low = 0;
+        int middle = 0;
+        int high = 0;
+        for (Product product : readAllProducts()) {
+            if (product.getProDiscount() < 30) {
+                low++;
+            } else if (product.getProDiscount() <= 60) {
+                middle++;
+            } else {
+                high++;
+            }
+        }
+        String title = String.format("Discounts (below 30: %d, 30 to 60: %d, "
+                + "above 60: %d)", low, middle, high);
+        List<PieChart.Data> slices = new ArrayList<>();
+        addSlice(slices, "Below 30", low);
+        addSlice(slices, "30 to 60", middle);
+        addSlice(slices, "Above 60", high);
+        FigureSaver.save(() -> {
+            PieChart chart = new PieChart();
+            chart.setTitle(title);
+            chart.getData().addAll(slices);
+            return chart;
+        }, "discount.png");
+    }
+
+    /** Saves a bar chart of the total likes per category, ascending. */
+    public void generateLikesCountFigure() {
+        Map<String, Integer> likes = new HashMap<>();
+        for (Product product : readAllProducts()) {
+            likes.merge(product.getProCategory(), product.getProLikesCount(),
+                    Integer::sum);
+        }
+        List<Map.Entry<String, Integer>> entries = new ArrayList<>(likes.entrySet());
+        entries.sort(Map.Entry.comparingByValue());
+        FigureSaver.save(() -> FigureSaver.barChart("Likes per category",
+                "Category", "Total likes", toSeries(entries)),
+                "likes_count.png");
+    }
+
+    /** Saves a scatter chart of likes against discount for all products. */
+    public void generateDiscountLikesCountFigure() {
+        List<Product> products = readAllProducts();
+        FigureSaver.save(() -> {
+            NumberAxis xAxis = new NumberAxis();
+            xAxis.setLabel("Discount (%)");
+            NumberAxis yAxis = new NumberAxis();
+            yAxis.setLabel("Likes");
+            XYChart.Series<Number, Number> series = new XYChart.Series<>();
+            for (Product product : products) {
+                series.getData().add(new XYChart.Data<>(product.getProDiscount(),
+                        product.getProLikesCount()));
+            }
+            ScatterChart<Number, Number> chart = new ScatterChart<>(xAxis, yAxis);
+            chart.setTitle("Discount and likes");
+            chart.setLegendVisible(false);
+            chart.getData().add(series);
+            return chart;
+        }, "discount_likes_count.png");
+    }
+
     /** Removes all products from the products file. */
     public void deleteAllProducts() {
         DataFile.writeLines(PRODUCTS, new ArrayList<>());
+    }
+
+    /** Reads every product from the products file. */
+    List<Product> readAllProducts() {
+        List<Product> products = new ArrayList<>();
+        for (String line : DataFile.readLines(PRODUCTS)) {
+            products.add(parseProduct(line));
+        }
+        return products;
+    }
+
+    /** Turns category totals into a chart series, keeping their order. */
+    private XYChart.Series<String, Number> toSeries(
+            List<Map.Entry<String, Integer>> entries) {
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        for (Map.Entry<String, Integer> entry : entries) {
+            series.getData().add(
+                    new XYChart.Data<>(entry.getKey(), entry.getValue()));
+        }
+        return series;
+    }
+
+    /** Adds a pie slice unless it is empty. */
+    private void addSlice(List<PieChart.Data> slices, String name, int count) {
+        if (count > 0) {
+            slices.add(new PieChart.Data(name, count));
+        }
     }
 
     /** Converts one line of the products file into a Product. */
