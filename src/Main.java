@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.IntUnaryOperator;
 
+import javafx.application.Platform;
 import model.Customer;
 import model.Product;
 import model.User;
@@ -60,6 +61,8 @@ public class Main {
             }
         }
         IO.printMessage("Goodbye!");
+        // Stops the JavaFX thread that was started to draw figures.
+        Platform.exit();
     }
 
     /** Extracts the products from the source file if there are none. */
@@ -130,7 +133,7 @@ public class Main {
                     case "3" -> browse(Main::showCustomers);
                     case "4" -> browse(page -> showOrders("admin", null, page));
                     case "5" -> generateTestData();
-                    case "6" -> IO.printMessage("Figures are not available yet.");
+                    case "6" -> generateAllFigures();
                     case "7" -> deleteAllData();
                     case "8" -> loggedIn = false;
                     case "9" -> deleteRecord(input[1]);
@@ -158,7 +161,7 @@ public class Main {
                             Arrays.copyOfRange(input, 1, input.length)).trim());
                     case "4" -> browse(page -> showOrders("customer",
                             customer.getUserId(), page));
-                    case "5" -> IO.printMessage("Figures are not available yet.");
+                    case "5" -> generateConsumptionFigure(customer);
                     case "6" -> loggedIn = false;
                     case "7" -> buyProduct(customer, input[1]);
                     default -> IO.printErrorMessage("Customer menu",
@@ -290,6 +293,40 @@ public class Main {
         PRODUCTS.deleteAllProducts();
         ORDERS.deleteAllOrders();
         IO.printMessage("All data deleted.");
+    }
+
+    /** Creates every statistical figure for the admin. */
+    private static void generateAllFigures() {
+        if (PRODUCTS.getProductList(1).getProducts().isEmpty()) {
+            IO.printErrorMessage("Figures",
+                    "There are no products. Choose 5 to generate test data.");
+            return;
+        }
+        IO.printMessage("Creating figures, please wait...");
+        PRODUCTS.generateCategoryFigure();
+        PRODUCTS.generateDiscountFigure();
+        PRODUCTS.generateLikesCountFigure();
+        PRODUCTS.generateDiscountLikesCountFigure();
+        if (ORDERS.getOrderList(null, 1).getOrders().isEmpty()) {
+            IO.printMessage("Saved 4 product figures in data/figure. There are "
+                    + "no orders for the order figures.");
+            return;
+        }
+        ORDERS.generateAllCustomersConsumptionFigure();
+        ORDERS.generateAllTop10BestSellersFigure();
+        IO.printMessage("Saved 6 figures in data/figure.");
+    }
+
+    /** Creates the consumption figure of one customer. */
+    private static void generateConsumptionFigure(Customer customer) {
+        if (ORDERS.getOrderList(customer.getUserId(), 1).getOrders().isEmpty()) {
+            IO.printMessage("You have no orders yet.");
+            return;
+        }
+        IO.printMessage("Creating the figure, please wait...");
+        ORDERS.generateSingleCustomerConsumptionFigure(customer.getUserId());
+        IO.printMessage("Saved data/figure/consumption_"
+                + customer.getUserId() + ".png");
     }
 
     /** Deletes a customer, order or product depending on the ID prefix. */
