@@ -57,4 +57,9 @@ public class Product {
                 proId, proModel, proCategory, proName, proCurrentPrice,
                 proRawPrice, proDiscount, proLikesCount);
     }
+
+    /** Returns the product ID. */
+    public String getProId() {
+        return proId;
+    }
 }
