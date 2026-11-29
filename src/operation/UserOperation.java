@@ -149,7 +149,7 @@ public class UserOperation {
     }
 
     /** Converts one line of the users file into a Customer or Admin. */
-    private User parseUser(String line) {
+    User parseUser(String line) {
         String userId = DataFile.getValue(line, "user_id");
         String userName = DataFile.getValue(line, "user_name");
         String password = DataFile.getValue(line, "user_password");
