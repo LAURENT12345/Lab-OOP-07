@@ -60,4 +60,14 @@ public abstract class User {
     public void setUserPassword(String userPassword) {
         this.userPassword = userPassword;
     }
+
+    /** Returns the username. */
+    public String getUserName() {
+        return userName;
+    }
+
+    /** Returns the registration time. */
+    public String getUserRegisterTime() {
+        return userRegisterTime;
+    }
 }
