@@ -1,10 +1,13 @@
 package operation;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +19,7 @@ import java.util.regex.Pattern;
  */
 final class DataFile {
     static final String USERS = "data/users.txt";
+    static final String TIME_PATTERN = "dd-MM-yyyy_HH:mm:ss";
 
     private DataFile() {
     }
@@ -46,6 +50,31 @@ final class DataFile {
             throw new UncheckedIOException("Cannot read " + path, e);
         }
         return lines;
+    }
+
+    /**
+     * Replaces the content of a file with the given lines, in UTF-8.
+     * Missing folders are created.
+     *
+     * @param path  relative path of the file
+     * @param lines the lines to write
+     * @throws UncheckedIOException if the file cannot be written
+     */
+    static void writeLines(String path, List<String> lines) {
+        File file = new File(path);
+        File folder = file.getParentFile();
+        if (folder != null) {
+            folder.mkdirs();
+        }
+        try (BufferedWriter writer = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(file), "UTF-8"))) {
+            for (String line : lines) {
+                writer.write(line);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write " + path, e);
+        }
     }
 
     /**
