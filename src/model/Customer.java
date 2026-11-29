@@ -45,4 +45,14 @@ public class Customer extends User {
         return String.format("%s, \"user_email\":\"%s\", \"user_mobile\":\"%s\"}",
                 base.substring(0, base.length() - 1), userEmail, userMobile);
     }
+
+    /** Sets the email address. */
+    public void setUserEmail(String userEmail) {
+        this.userEmail = userEmail;
+    }
+
+    /** Sets the mobile number. */
+    public void setUserMobile(String userMobile) {
+        this.userMobile = userMobile;
+    }
 }
