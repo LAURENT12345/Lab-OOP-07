@@ -55,4 +55,14 @@ public class Customer extends User {
     public void setUserMobile(String userMobile) {
         this.userMobile = userMobile;
     }
+
+    /** Returns the email address. */
+    public String getUserEmail() {
+        return userEmail;
+    }
+
+    /** Returns the mobile number. */
+    public String getUserMobile() {
+        return userMobile;
+    }
 }
