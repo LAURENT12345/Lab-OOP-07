@@ -40,4 +40,24 @@ public class Order {
                 + "\"pro_id\":\"%s\", \"order_time\":\"%s\"}",
                 orderId, userId, proId, orderTime);
     }
+
+    /** Returns the order ID. */
+    public String getOrderId() {
+        return orderId;
+    }
+
+    /** Returns the ID of the user. */
+    public String getUserId() {
+        return userId;
+    }
+
+    /** Returns the product ID. */
+    public String getProId() {
+        return proId;
+    }
+
+    /** Returns the order time. */
+    public String getOrderTime() {
+        return orderTime;
+    }
 }
