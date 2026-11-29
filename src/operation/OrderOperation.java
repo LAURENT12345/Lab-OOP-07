@@ -3,14 +3,20 @@ package operation;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import javafx.scene.chart.XYChart;
 import model.Order;
 import model.Product;
 
@@ -24,6 +30,9 @@ public class OrderOperation {
     private static final int MIN_TEST_ORDERS = 50;
     private static final int MAX_TEST_ORDERS = 200;
     private static final String TEST_PASSWORD = "test123";
+    private static final int MONTHS = 12;
+    private static final int TOP_SELLERS = 10;
+    private static final int LABEL_WIDTH = 28;
     private static OrderOperation instance;
 
     private final Random random = new Random();
@@ -137,7 +146,7 @@ public class OrderOperation {
      * @throws UncheckedIOException if a file cannot be read or written
      */
     public void generateTestOrderData() {
-        List<Product> products = readAllProducts();
+        List<Product> products = ProductOperation.getInstance().readAllProducts();
         if (products.isEmpty()) {
             return;
         }
@@ -159,9 +168,100 @@ public class OrderOperation {
         DataFile.writeLines(ORDERS, lines);
     }
 
+    /**
+     * Saves a chart of one customer's spending in each of the 12 months.
+     *
+     * @param customerId the customer ID
+     * @throws UncheckedIOException if the figure cannot be saved
+     */
+    public void generateSingleCustomerConsumptionFigure(String customerId) {
+        saveConsumptionFigure(customerId, "Monthly consumption of " + customerId,
+                "consumption_" + customerId + ".png");
+    }
+
+    /**
+     * Saves a chart of all customers' spending in each of the 12 months.
+     *
+     * @throws UncheckedIOException if the figure cannot be saved
+     */
+    public void generateAllCustomersConsumptionFigure() {
+        saveConsumptionFigure(null, "Monthly consumption of all customers",
+                "consumption_all.png");
+    }
+
+    /**
+     * Saves a bar chart of the 10 most ordered products, descending.
+     *
+     * @throws UncheckedIOException if the figure cannot be saved
+     */
+    public void generateAllTop10BestSellersFigure() {
+        Map<String, Integer> sales = new HashMap<>();
+        for (String line : DataFile.readLines(ORDERS)) {
+            sales.merge(DataFile.getValue(line, "pro_id"), 1, Integer::sum);
+        }
+        List<Map.Entry<String, Integer>> entries = new ArrayList<>(sales.entrySet());
+        entries.sort(Map.Entry.<String, Integer>comparingByValue().reversed());
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        for (Map.Entry<String, Integer> entry
+                : entries.subList(0, Math.min(TOP_SELLERS, entries.size()))) {
+            series.getData().add(new XYChart.Data<>(productLabel(entry.getKey()),
+                    entry.getValue()));
+        }
+        FigureSaver.save(() -> FigureSaver.barChart("Top 10 best sellers",
+                "Product", "Number of orders", series), "top10_best_sellers.png");
+    }
+
     /** Removes all orders from the orders file. */
     public void deleteAllOrders() {
         DataFile.writeLines(ORDERS, new ArrayList<>());
+    }
+
+    /**
+     * Saves a monthly spending chart. Orders of deleted products are skipped
+     * because their price is unknown. A null customer ID means everyone.
+     */
+    private void saveConsumptionFigure(String customerId, String title,
+                                       String fileName) {
+        Map<String, Double> prices = new HashMap<>();
+        for (Product product : ProductOperation.getInstance().readAllProducts()) {
+            prices.put(product.getProId(), product.getProCurrentPrice());
+        }
+        double[] totals = new double[MONTHS];
+        DateTimeFormatter format =
+                DateTimeFormatter.ofPattern(DataFile.TIME_PATTERN);
+        for (String line : DataFile.readLines(ORDERS)) {
+            Double price = prices.get(DataFile.getValue(line, "pro_id"));
+            if (price != null && (customerId == null
+                    || DataFile.getValue(line, "user_id").equals(customerId))) {
+                try {
+                    LocalDateTime time = LocalDateTime.parse(
+                            DataFile.getValue(line, "order_time"), format);
+                    totals[time.getMonthValue() - 1] += price;
+                } catch (DateTimeParseException e) {
+                    // A damaged line must not stop the whole figure.
+                    continue;
+                }
+            }
+        }
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        for (int i = 0; i < MONTHS; i++) {
+            String month = Month.of(i + 1)
+                    .getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
+            series.getData().add(new XYChart.Data<>(month, totals[i]));
+        }
+        FigureSaver.save(() -> FigureSaver.barChart(title, "Month",
+                "Consumption ($)", series), fileName);
+    }
+
+    /** Returns a short chart label made of the product ID and name. */
+    private String productLabel(String productId) {
+        Product product = ProductOperation.getInstance().getProductById(productId);
+        if (product == null) {
+            return productId;
+        }
+        String label = productId + " " + product.getProName();
+        return label.length() > LABEL_WIDTH
+                ? label.substring(0, LABEL_WIDTH) : label;
     }
 
     /** Collects the order IDs found in the lines. */
@@ -191,17 +291,6 @@ public class OrderOperation {
             }
         }
         return false;
-    }
-
-    /** Reads every product, page by page. */
-    private List<Product> readAllProducts() {
-        ProductOperation operation = ProductOperation.getInstance();
-        List<Product> products = new ArrayList<>();
-        int totalPages = operation.getProductList(1).getTotalPages();
-        for (int page = 1; page <= totalPages; page++) {
-            products.addAll(operation.getProductList(page).getProducts());
-        }
-        return products;
     }
 
     /** Registers a customer with a random unused name and returns its ID. */
