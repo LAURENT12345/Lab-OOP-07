@@ -62,4 +62,29 @@ public class Product {
     public String getProId() {
         return proId;
     }
+
+    /** Returns the category. */
+    public String getProCategory() {
+        return proCategory;
+    }
+
+    /** Returns the product name. */
+    public String getProName() {
+        return proName;
+    }
+
+    /** Returns the current price. */
+    public double getProCurrentPrice() {
+        return proCurrentPrice;
+    }
+
+    /** Returns the discount percentage. */
+    public double getProDiscount() {
+        return proDiscount;
+    }
+
+    /** Returns the number of likes. */
+    public int getProLikesCount() {
+        return proLikesCount;
+    }
 }
